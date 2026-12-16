@@ -1,6 +1,6 @@
 class WebRTCService {
   constructor() {
-    this.serverUrl = import.meta.env.VITE_SIGNALING_URL || 'ws://192.168.29.243:8081';
+    this.serverUrl = import.meta.env.VITE_SIGNALING_URL || `ws://${location.hostname}:8081`;
     this.ws = null;
     this.myId = null;
     this.devices = [];
