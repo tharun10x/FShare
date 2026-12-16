@@ -1,5 +1,5 @@
 const WebSocket = require('ws');
-const wss = new WebSocket.Server({ port: 8081 });
+const wss = new WebSocket.Server({ port: process.env.PORT || 8081 });
 const clients = require('./client');
 const broadcastDeviceList = require('./broadcastDeviceList');
 const { handleMsg } = require('./signaling');

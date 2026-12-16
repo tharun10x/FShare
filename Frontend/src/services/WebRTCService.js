@@ -1,6 +1,6 @@
 class WebRTCService {
   constructor() {
-    this.serverUrl = 'ws://192.168.29.243:8081';
+    this.serverUrl = import.meta.env.VITE_SIGNALING_URL || 'ws://192.168.29.243:8081';
     this.ws = null;
     this.myId = null;
     this.devices = [];
@@ -350,7 +350,7 @@ class WebRTCService {
         reader.onload = (e)=>{
             try {
                 channel.send(e.target.result);
-                offset +=e.target.byteLength;
+                offset +=e.target.result.byteLength;
                 const progress = (offset/file.size)*100;
                 console.log(`📤 Sending chunk: offset=${offset}, progress=${progress.toFixed(1)}%`);
 
