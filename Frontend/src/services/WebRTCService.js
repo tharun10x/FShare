@@ -21,7 +21,7 @@ class WebRTCService {
       this.ws = new WebSocket(this.serverUrl);
 
       this.ws.onopen = () => {
-        console.log('✅ Connected to server');
+        console.log('Connected to server');
       };
 
       this.ws.onmessage = (event) => {
@@ -34,13 +34,13 @@ class WebRTCService {
       };
 
       this.ws.onerror = (error) => {
-        console.error('❌ WebSocket error:', error);
+        console.error('WebSocket error:', error);
         if (this.onError) this.onError('Connection failed');
         reject(error);
       };
 
       this.ws.onclose = () => {
-        console.log('❌ Disconnected from server');
+        console.log('Disconnected from server');
       };
     });
   }
@@ -48,15 +48,15 @@ class WebRTCService {
   sendToServer(type, payload) {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       const message = { type, payload };
-      console.log(`📤 Sending: ${type}`);
+      console.log(`Sending: ${type}`);
       this.ws.send(JSON.stringify(message));
     } else {
-      console.error('❌ WebSocket not connected');
+      console.error('WebSocket not connected');
     }
   }
 
   handleServerMessage(msg) {
-    console.log(`📨 Received: ${msg.type}`);
+    console.log(`Received: ${msg.type}`);
     
     const { type, payload } = msg;
     
@@ -99,7 +99,7 @@ class WebRTCService {
   }
 
   createPeerConnection(peerId) {
-    console.log(`🔧 Creating peer connection with ${peerId}`);
+    console.log(`Creating peer connection with ${peerId}`);
     
     const config = {
       iceServers: [
@@ -113,7 +113,7 @@ class WebRTCService {
 
     pc.onicecandidate = (event) => {
       if (event.candidate) {
-        console.log(`   📡 Sending ICE candidate to ${peerId}`);
+        console.log(`   Sending ICE candidate to ${peerId}`);
         this.sendToServer('ice-candidate', {
           targetId: peerId,
           candidate: event.candidate
@@ -122,19 +122,19 @@ class WebRTCService {
     };
 
     pc.onconnectionstatechange = () => {
-      console.log(`   🔗 Connection state: ${pc.connectionState}`);
+      console.log(`   Connection state: ${pc.connectionState}`);
       
       if (pc.connectionState === 'connected') {
-        console.log(`   ✅ Connected to ${peerId}!`);
+        console.log(`   Connected to ${peerId}!`);
         if (this.onPeerConnected) this.onPeerConnected(peerId);
       } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
-        console.log(`   ❌ Connection failed/disconnected`);
+        console.log(`   Connection failed/disconnected`);
         if (this.onPeerDisconnected) this.onPeerDisconnected(peerId);
       }
     };
 
     pc.ondatachannel = (event) => {
-      console.log(`   📺 Received data channel from ${peerId}`);
+      console.log(`   Received data channel from ${peerId}`);
       this.setupDataChannel(peerId, event.channel);
     };
 
@@ -142,7 +142,7 @@ class WebRTCService {
   }
 
   async createOffer(peerId) {
-    console.log(`🚀 Creating offer for ${peerId}`);
+    console.log(`Creating offer for ${peerId}`);
     
     try {
       const pc = this.createPeerConnection(peerId);
@@ -154,7 +154,7 @@ class WebRTCService {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       
-      console.log('✅ Offer created');
+      console.log('Offer created');
       
       this.sendToServer('offer', {
         targetId: peerId,
@@ -162,24 +162,24 @@ class WebRTCService {
       });
       
     } catch (error) {
-      console.error('❌ Error creating offer:', error);
+      console.error('Error creating offer:', error);
       if (this.onError) this.onError('Failed to create offer');
     }
   }
 
   async handleOffer(peerId, offer) {
-    console.log(`📩 Handling offer from ${peerId}`);
+    console.log(`Handling offer from ${peerId}`);
     
     try {
       const pc = this.createPeerConnection(peerId);
       await pc.setRemoteDescription(offer);
       
-      console.log('✅ Remote description set');
+      console.log('Remote description set');
       
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       
-      console.log('✅ Answer created');
+      console.log('Answer created');
       
       this.sendToServer('answer', {
         targetId: peerId,
@@ -187,52 +187,52 @@ class WebRTCService {
       });
       
     } catch (error) {
-      console.error('❌ Error handling offer:', error);
+      console.error('Error handling offer:', error);
       if (this.onError) this.onError('Failed to handle offer');
     }
   }
 
   async handleAnswer(peerId, answer) {
-    console.log(`📨 Handling answer from ${peerId}`);
+    console.log(`Handling answer from ${peerId}`);
     
     try {
       const pc = this.peerConnections.get(peerId);
       
       if (!pc) {
-        console.error(`❌ No peer connection found for ${peerId}`);
+        console.error(`No peer connection found for ${peerId}`);
         return;
       }
       
       await pc.setRemoteDescription(answer);
-      console.log('✅ Answer processed - connection should establish soon');
+      console.log('Answer processed - connection should establish soon');
       
     } catch (error) {
-      console.error('❌ Error handling answer:', error);
+      console.error('Error handling answer:', error);
       if (this.onError) this.onError('Failed to handle answer');
     }
   }
 
   async handleIceCandidate(peerId, candidate) {
-    console.log(`🧊 Handling ICE candidate from ${peerId}`);
+    console.log(`Handling ICE candidate from ${peerId}`);
     
     try {
       const pc = this.peerConnections.get(peerId);
       
       if (!pc) {
-        console.error(`❌ No peer connection found for ${peerId}`);
+        console.error(`No peer connection found for ${peerId}`);
         return;
       }
       
       await pc.addIceCandidate(candidate);
-      console.log('✅ ICE candidate added');
+      console.log('ICE candidate added');
       
     } catch (error) {
-      console.error('❌ Error handling ICE candidate:', error);
+      console.error('Error handling ICE candidate:', error);
     }
   }
 
   setupDataChannel(peerId, channel) {
-    console.log(`📺 Setting up data channel with ${peerId}`);
+    console.log(`Setting up data channel with ${peerId}`);
     
     channel.binaryType = 'arraybuffer';
     this.dataChannels.set(peerId, channel);
@@ -241,22 +241,22 @@ class WebRTCService {
     let fileMetadata = null; 
 
     channel.onopen = () => {
-      console.log(`   ✅ Data channel opened with ${peerId}`);
+      console.log(`   Data channel opened with ${peerId}`);
       if (this.onPeerConnected) this.onPeerConnected(peerId);
     };
 
     channel.onclose = () => {
-      console.log(`   ❌ Data channel closed with ${peerId}`);
+      console.log(`   Data channel closed with ${peerId}`);
       this.dataChannels.delete(peerId);
     };
 
     channel.onerror = (error) => {
-      console.error(`   ⚠️ Data channel error:`, error);
+      console.error(`   Data channel error:`, error);
     };
 
     channel.onmessage = (event) => {
       if (typeof event.data === 'string') {
-        console.log(`   📩 File metadata from ${peerId}:`, event.data);
+        console.log(`   File metadata from ${peerId}:`, event.data);
         fileMetadata = JSON.parse(event.data);
         receivedBuffers = [];
         receivedSize = 0;
@@ -265,12 +265,12 @@ class WebRTCService {
         receivedBuffers.push(event.data);
         receivedSize += event.data.byteLength;
         const progress = (receivedSize / fileMetadata.size) * 100;
-        console.log(`   📦 Received ${event.data.byteLength} bytes (${progress.toFixed(1)}%)`);
+        console.log(`   Received ${event.data.byteLength} bytes (${progress.toFixed(1)}%)`);
         
         // File completely received
         if (receivedSize >= fileMetadata.size) {
           const blob = new Blob(receivedBuffers, { type: fileMetadata.mimeType });
-          console.log(`✅ File received completely: ${fileMetadata.name}`);
+          console.log(`File received completely: ${fileMetadata.name}`);
           if (this.onFileReceived) {
             this.onFileReceived(fileMetadata, blob);
           }
@@ -283,7 +283,7 @@ class WebRTCService {
   }
 
   requestConnection(targetId) {
-    console.log(`🔌 Requesting connection with ${targetId}`);
+    console.log(`Requesting connection with ${targetId}`);
     this.sendToServer('connection-request', {
       targetId: targetId,
       senderName: `Device-${this.myId}`
@@ -291,7 +291,7 @@ class WebRTCService {
   }
 
   acceptConnection(peerId) {
-    console.log(`🤝 Accepting connection from ${peerId}`);
+    console.log(`Accepting connection from ${peerId}`);
     this.createOffer(peerId);
   }
 
@@ -299,10 +299,10 @@ class WebRTCService {
     const channel = this.dataChannels.get(peerId);
     if (channel && channel.readyState === 'open') {
       channel.send(message);
-      console.log(`✅ Sent message to ${peerId}`);
+      console.log(`Sent message to ${peerId}`);
       return true;
     } else {
-      console.error(`❌ Data channel not ready for ${peerId}`);
+      console.error(`Data channel not ready for ${peerId}`);
       return false;
     }
   }
@@ -319,18 +319,18 @@ class WebRTCService {
         const channel = this.dataChannels.get(peerId);
         
         if (!channel) {
-          console.error(`❌ No data channel found for ${peerId}`);
+          console.error(`No data channel found for ${peerId}`);
           reject(new Error(`No data channel found. Connection may not be established yet.`));
           return;
         }
         
         if (channel.readyState !== 'open') {
-          console.error(`❌ Data channel not open. State: ${channel.readyState}`);
+          console.error(`Data channel not open. State: ${channel.readyState}`);
           reject(new Error(`Data channel is ${channel.readyState}. Connection not ready.`));
           return;
         };
 
-        console.log(`📤 Sending file: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
+        console.log(`Sending file: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
 
         const metadata = {
             type: 'file-start',
@@ -341,7 +341,7 @@ class WebRTCService {
         
         // Send metadata first
         channel.send(JSON.stringify(metadata));
-        console.log('📤 Sent file metadata:', metadata);
+        console.log('Sent file metadata:', metadata);
         
         const CHUNK_SIZE = 1024 *16;
         const reader = new FileReader();
@@ -352,20 +352,20 @@ class WebRTCService {
                 channel.send(e.target.result);
                 offset +=e.target.result.byteLength;
                 const progress = (offset/file.size)*100;
-                console.log(`📤 Sending chunk: offset=${offset}, progress=${progress.toFixed(1)}%`);
+                console.log(`Sending chunk: offset=${offset}, progress=${progress.toFixed(1)}%`);
 
                 if(onProgress) onProgress(progress);
                 
                 if (offset < file.size) {
-                  console.log(`📤 Reading next chunk from offset ${offset}`);
+                  console.log(`Reading next chunk from offset ${offset}`);
                   readSlice(offset);
                 } else {
-                  console.log('✅ File sent successfully!');
+                  console.log('File sent successfully!');
                   resolve();
                 }
                 
             } catch (error) {
-                console.error('❌ Error sending chunk:', error);
+                console.error('Error sending chunk:', error);
                 reject(error);
             }
         }

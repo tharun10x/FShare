@@ -25,7 +25,7 @@ useEffect(()=>{
     setMyDeviceName(`Device-${id}`);
     setConnectionStatus('Connected');
     console.log("Connected!!");
-    console.log('✅ App.jsx: Connected! My ID:', id);
+    console.log('App.jsx: Connected! My ID:', id);
   })
   .catch(error=>{
     setConnectionStatus("Connection Failed");
@@ -39,12 +39,12 @@ useEffect(()=>{
   };
 
   WebRTCService.onConnectionRequest = (peerId, peerName)=>{
-        console.log('🔔 Connection request from:', peerName);
+        console.log('Connection request from:', peerName);
       setConnectionRequest({ peerId, peerName });
   };
 
   WebRTCService.onPeerConnected = (peerId)=>{
-    console.log('✅ Peer connected:', peerId);
+    console.log('Peer connected:', peerId);
       setConnectedPeers(prev => new Set([...prev, peerId]));
       setConnectionStatus('Peer Connected!');
   };
@@ -59,7 +59,7 @@ useEffect(()=>{
   };
 
   WebRTCService.onError = (errorMsg) =>{
-    console.error('⚠️ Error:', errorMsg);
+    console.error('Error:', errorMsg);
     setConnectionStatus(`Error: ${errorMsg}`);
   };
 
@@ -78,21 +78,21 @@ useEffect(()=>{
 
 
   const handleConnect = (device) => {
-    console.log('🔌 Requesting connection with:', device.id);
+    console.log('Requesting connection with:', device.id);
     WebRTCService.requestConnection(device.id);
     setConnectionStatus('Connecting to peer...');
   };
 
   const handleAcceptConnection = () => {
     if (connectionRequest) {
-      console.log('✅ Accepting connection from:', connectionRequest.peerId);
+      console.log('Accepting connection from:', connectionRequest.peerId);
       WebRTCService.acceptConnection(connectionRequest.peerId);
       setConnectionRequest(null);
     }
   };
 
   const handleRejectConnection = () => {
-    console.log('❌ Rejecting connection');
+    console.log('Rejecting connection');
     setConnectionRequest(null);
   };
 

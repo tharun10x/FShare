@@ -35,7 +35,7 @@ export default function FileSender({ device, onBack }) {
     setNotice(null);
 
     try {
-      console.log(`📤 Starting file transfer to ${device.id}`);
+      console.log(`Starting file transfer to ${device.id}`);
 
       await WebRTCService.sendFile(
         device.id,
@@ -49,7 +49,7 @@ export default function FileSender({ device, onBack }) {
       setSelectedFile(null);
       setProgress(0);
     } catch (error) {
-      console.error("❌ Error sending file:", error);
+      console.error("Error sending file:", error);
       setNotice({ tone: 'error', text: `Failed to send file: ${error.message}` });
     } finally {
       setIsSending(false);

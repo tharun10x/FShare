@@ -15,7 +15,7 @@ wss.on('connection', (socket, req) => {
 
   clients.set(id, { socket, deviceInfo });
 
-  console.log(`\n✅ Client connected: ${deviceInfo.name} (${deviceInfo.id})`);
+  console.log(`\nClient connected: ${deviceInfo.name} (${deviceInfo.id})`);
   
   // Send the client their ID
   socket.send(JSON.stringify({
@@ -34,30 +34,30 @@ wss.on('connection', (socket, req) => {
   }, 30000);  // Every 30 seconds
   
   socket.on('pong', () => {
-    console.log(`📡 Pong from ${id}`);
+    console.log(`Pong from ${id}`);
   });
   
   socket.on('message', (raw) => {
     try { 
       const msg = JSON.parse(raw);
-      console.log(`\n📨 [${id}] Received:`, msg.type);
-      handleMsg(id, msg);  // ✅ Only call once
+      console.log(`\n[${id}] Received:`, msg.type);
+      handleMsg(id, msg);
     }
     catch(err) { 
-      console.error('❌ Failed to parse message:', err);
+      console.error('Failed to parse message:', err);
     }
   });
   
   socket.on('close', () => {
-    console.log(`\n❌ Client disconnected: ${deviceInfo.name}`);
+    console.log(`\nClient disconnected: ${deviceInfo.name}`);
     clients.delete(id);
     broadcastDeviceList();
   });
   
   socket.on('error', (error) => {
-    console.error(`⚠️ Socket error for ${id}:`, error.message);
+    console.error(`Socket error for ${id}:`, error.message);
   });
 });
 
-console.log("\n🚀 WebSocket server running on ws://192.168.29.243:8081");
-console.log("📡 Waiting for connections...\n");
+console.log("\nWebSocket server running on ws://192.168.29.243:8081");
+console.log("Waiting for connections...\n");

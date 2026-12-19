@@ -10,7 +10,7 @@ function sendError(clientId, errMsg){
             }
         };
         sender.socket.send(JSON.stringify(message));
-        console.log(`❌ Error to ${clientId}: ${errMsg}`);
+        console.log(`Error to ${clientId}: ${errMsg}`);
     }
 }
 
@@ -18,13 +18,13 @@ function sendToTarget(senderId, targetId, type, data){
     const target = client.get(targetId);
     
     if(!target) {
-        console.log(`❌ Target ${targetId} NOT FOUND`);
+        console.log(`Target ${targetId} NOT FOUND`);
         return false;
     }
 
     const socket = target.socket;
     if(socket.readyState !== 1){
-        console.log(`❌ Target ${targetId} socket not open`);
+        console.log(`Target ${targetId} socket not open`);
         return false;
     }
 
@@ -37,7 +37,7 @@ function sendToTarget(senderId, targetId, type, data){
     };
     
     socket.send(JSON.stringify(messageToSend));
-    console.log(`✅ [${type}] ${senderId} → ${targetId}`);
+    console.log(`[${type}] ${senderId} → ${targetId}`);
     return true;
 }
 
@@ -90,7 +90,7 @@ function handleMsg(fromId, msg){
             break;
             
         default:
-            console.log(`❌ Unknown msg type: ${type}`);
+            console.log(`Unknown msg type: ${type}`);
             sendError(fromId, `Unknown message type: ${type}`);
             return;
     }
