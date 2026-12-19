@@ -38,7 +38,7 @@ export default function DeviceList({
           <thead>
             <tr>
               <th scope="col">Device</th>
-              <th scope="col">Address</th>
+              {/* <th scope="col">Address</th> */}
               <th scope="col">State</th>
               <th scope="col"><span className="visually-hidden">Action</span></th>
             </tr>
@@ -50,7 +50,7 @@ export default function DeviceList({
               return (
                 <tr key={d.id} aria-current={selected ? 'true' : undefined}>
                   <td className="device__name">{d.name}</td>
-                  <td className="device__addr mono">{normalizeIp(d.ip)}</td>
+                  {/* <td className="device__addr mono">{normalizeIp(d.ip)}</td> */}
                   <td>
                     <span className="state" data-state={connected ? 'connected' : 'available'}>
                       {connected ? 'Connected' : 'Available'}
