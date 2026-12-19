@@ -1,5 +1,3 @@
-import { motion } from "framer-motion";
-
 function normalizeIp(raw) {
   if (!raw) return '';
   const ip = String(raw);
@@ -10,70 +8,72 @@ function normalizeIp(raw) {
   return ip;
 }
 
-export default function DeviceList({ 
+export default function DeviceList({
   devices,
   connectedPeers,
   connectionStatus,
-  myDeviceName,
+  selectedId,
   onSelect,
-  // ws
   onConnect
- }) 
+ })
 {
-
+  const failed = /fail|error/i.test(connectionStatus);
 
   return (
-    <div className="h-full p-6 text-center">
-
-      <p className="mb-2 text-2xl">
-        You are: <span className="font-semibold">{myDeviceName ?? 'N/A'}</span>
-      </p>
-
-      <motion.h1
-        className="mb-8 text-3xl font-bold"
-        initial={{ opacity: 0, x: -5 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.7 }}
-      >
-        Available Devices
-      </motion.h1>
-
-      <div className="flex justify-center p-2 mx-auto bg-blue-400 shadow rounded-2xl w-fit">
-        <p className="text-sm font-semibold text-blue-950">Status: {connectionStatus}</p>
+    <section aria-labelledby="devices-head">
+      <div className="region__head">
+        <h2 id="devices-head">Available devices</h2>
+        <span className="region__meta" role="status" data-tone={failed ? 'error' : undefined}>
+          {connectionStatus}
+        </span>
       </div>
 
-      <div className="flex flex-col top-20">
-        {devices.length === 0 ? (
-          <p className="text-xl text-gray-700">No other devices connected.</p>
-        ) : (
-          devices.map((d, index) => (
-            <motion.button
-              key={d.id}  // ❗ use id, not ip
-              onClick={() => {
-                onSelect(d);
-                onConnect(d);
-              }}
-              className="flex items-center w-auto gap-6 p-4 mt-6 text-white bg-blue-500 shadow-lg rounded-xl hover:bg-blue-600"
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.9, delay: index * 0.12, type: "spring" }}
-              whileTap={{ scale: 0.9 }}
-              whileHover={{ scale: 1.02 }}
-            >
-              <div className="flex items-center justify-center w-12 h-10 text-xl font-bold text-blue-600 bg-white rounded-full shadow">
-                {d.name.charAt(0)}
-              </div>
-
-              <div className="text-left">
-                <span className="block mb-1 text-sm font-bold sm:text-lg">{d.name}</span>
-                <span className="block mb-1 text-sm text-gray-100 sm:text-lg">{normalizeIp(d.ip)}</span>
-              </div>
-
-              <div className="bg-[#65e63d] w-3 h-3 rounded-full ml-auto mr-2"></div>
-            </motion.button>
-          ))
-        )}
-      </div>
-    </div>
+      {devices.length === 0 ? (
+        <div className="empty">
+          <p>No other devices connected.</p>
+          <p>Open FShare on another device on the same network.</p>
+        </div>
+      ) : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Device</th>
+              <th scope="col">Address</th>
+              <th scope="col">State</th>
+              <th scope="col"><span className="visually-hidden">Action</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {devices.map((d) => {
+              const connected = connectedPeers.has(d.id);
+              const selected = d.id === selectedId;
+              return (
+                <tr key={d.id} aria-current={selected ? 'true' : undefined}>
+                  <td className="device__name">{d.name}</td>
+                  <td className="device__addr mono">{normalizeIp(d.ip)}</td>
+                  <td>
+                    <span className="state" data-state={connected ? 'connected' : 'available'}>
+                      {connected ? 'Connected' : 'Available'}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        onSelect(d);
+                        onConnect(d);
+                      }}
+                    >
+                      {selected ? 'Ask again' : 'Send here'}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }
