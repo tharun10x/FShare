@@ -254,6 +254,17 @@ class WebRTCService {
       console.error(`   Data channel error:`, error);
     };
 
+    const finishFile = () => {
+      const blob = new Blob(receivedBuffers, { type: fileMetadata.mimeType });
+      console.log(`File received completely: ${fileMetadata.name}`);
+      if (this.onFileReceived) {
+        this.onFileReceived(fileMetadata, blob);
+      }
+      receivedBuffers = [];
+      receivedSize = 0;
+      fileMetadata = null;
+    };
+
     channel.onmessage = (event) => {
       if (typeof event.data === 'string') {
         console.log(`   File metadata from ${peerId}:`, event.data);
