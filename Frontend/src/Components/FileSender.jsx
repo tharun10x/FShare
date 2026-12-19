@@ -1,126 +1,123 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
 import WebRTCService from '../services/WebRTCService';
 
-export default function FileSender({ device, myDeviceName, onBack }) {
+export default function FileSender({ device, onBack }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [progress, setProgress] = useState(0);
   const [isSending, setIsSending] = useState(false);
+  const [notice, setNotice] = useState(null);
 
   const handleFileSelect = (e) => {
     const file = e.target.files[0];
     if (file) {
       setSelectedFile(file);
+      setNotice(null);
       console.log('File selected:', file.name, `(${(file.size / 1024 / 1024).toFixed(2)} MB)`);
     }
   };
-  
-  const handleSendFile = async () => {  // ← Add async
+
+  const handleSendFile = async () => {
     if (!selectedFile) {
-      alert("Choose a file first!");
+      setNotice({ tone: 'error', text: 'Choose a file first.' });
       return;
     }
 
     // Check if data channel is ready
     const dataChannel = WebRTCService.dataChannels.get(device.id);
     if (!dataChannel || dataChannel.readyState !== 'open') {
-      alert("⏳ Connection not ready yet. Please wait a moment and try again.");
+      setNotice({ tone: 'error', text: 'Connection not ready yet. Please wait a moment and try again.' });
       console.warn("Data channel not ready:", dataChannel?.readyState || "not found");
       return;
     }
 
     setIsSending(true);
     setProgress(0);
+    setNotice(null);
 
     try {
       console.log(`📤 Starting file transfer to ${device.id}`);
 
-      await WebRTCService.sendFile(  // ← Add await
+      await WebRTCService.sendFile(
         device.id,
         selectedFile,
         (progressPercentage) => {
           setProgress(progressPercentage);
-        } 
+        }
       );
-      
-      alert("✅ File sent successfully!");
+
+      setNotice({ tone: 'ok', text: `Sent ${selectedFile.name}.` });
       setSelectedFile(null);
       setProgress(0);
     } catch (error) {
       console.error("❌ Error sending file:", error);
-      alert(`Failed to send file: ${error.message}`);
+      setNotice({ tone: 'error', text: `Failed to send file: ${error.message}` });
     } finally {
       setIsSending(false);
     }
   };
 
   return (
-    <div className="relative p-6 text-center">
-      <button
-        onClick={onBack}
-        className="absolute text-lg font-bold text-gray-600 left-4 top-4 hover:text-black"
-      >
-        ← Back
-      </button>
+    <section className="panel" aria-labelledby="send-head">
+      <div className="panel__head">
+        <h2 id="send-head">Sending file to</h2>
+        <button type="button" className="link" onClick={onBack}>
+          Change device
+        </button>
+      </div>
+      <p className="panel__target">{device.name}</p>
 
-      <h1 className="mb-1 text-2xl font-semibold">Sending file to</h1>
-      <h2 className="text-xl font-bold text-blue-600">{device.name}</h2>
+      <div className="panel__body">
+        <label className="picker">
+          <input type="file" onChange={handleFileSelect} disabled={isSending} />
+          <span className="btn">Choose file</span>
+        </label>
 
-      {selectedFile ? (
-        <div className="mt-4">
-          <p className="text-gray-700">
-            Selected: <span className="font-semibold">{selectedFile.name}</span>
-          </p>
-          <p className="text-sm text-gray-500">
-            Size: {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
-          </p>
-        </div>
-      ) : (
-        <p className="mt-4 text-gray-500">Please select a file first</p>
-      )}
-      
-      <div className="flex flex-col items-center gap-4 mt-8">
-        {/* Choose File Button */}
-        <motion.label
-          className="px-6 py-3 text-white bg-blue-500 rounded-lg shadow cursor-pointer hover:bg-blue-600"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          Choose File
-          <input
-            type="file"
-            className="hidden"
-            onChange={handleFileSelect}
-          />
-        </motion.label>
+        {selectedFile ? (
+          <dl className="file">
+            <dt>Selected</dt>
+            <dd>{selectedFile.name}</dd>
+            <dt>Size</dt>
+            <dd className="mono">{(selectedFile.size / 1024 / 1024).toFixed(2)}&nbsp;MB</dd>
+          </dl>
+        ) : (
+          <p className="panel__hint">Please select a file first</p>
+        )}
 
-        {/* Send File Button */}
         {selectedFile && (
           <button
+            type="button"
             onClick={handleSendFile}
             disabled={isSending}
-            className="px-6 py-3 text-white bg-green-500 rounded-lg shadow hover:bg-green-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+            aria-busy={isSending}
+            className="btn btn--primary btn--wide"
           >
-            {isSending ? 'Sending...' : 'Send File'}
+            {isSending ? 'Sending…' : 'Send file'}
           </button>
         )}
 
-        {/* Progress Bar */}
         {progress > 0 && (
-          <div className="w-full max-w-md mt-4">
-            <div className="flex justify-between mb-2 text-sm">
-              <span>Transfer Progress</span>
-              <span className="font-semibold">{progress.toFixed(1)}%</span>
+          <div>
+            <div className="meter__row">
+              <span className="meter__label" id="progress-label">Transfer progress</span>
+              <span className="meter__figure">{progress.toFixed(1)}%</span>
             </div>
-            <div className="w-full h-4 overflow-hidden bg-gray-200 rounded-full">
-              <div
-                className="h-full transition-all duration-300 bg-green-500"
-                style={{ width: `${progress}%` }}
-              />
+            <div
+              className="meter"
+              role="progressbar"
+              aria-labelledby="progress-label"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress)}
+            >
+              <div className="meter__fill" style={{ transform: `scaleX(${progress / 100})` }} />
             </div>
           </div>
         )}
+
+        <p className="notice" role="status" data-tone={notice?.tone}>
+          {notice?.text}
+        </p>
       </div>
-    </div>
+    </section>
   );
 }
