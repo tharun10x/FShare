@@ -271,24 +271,18 @@ class WebRTCService {
         fileMetadata = JSON.parse(event.data);
         receivedBuffers = [];
         receivedSize = 0;
+        // A 0-byte file sends no chunks, so finish it now
+        if (fileMetadata.size === 0) finishFile();
       } else {
-        // Binary data - file chunk
+        if (!fileMetadata) {
+          console.error(`   Chunk from ${peerId} arrived without file metadata; dropped`);
+          return;
+        }
+        // Binary data - file chunk (no per-chunk log: it slows large transfers)
         receivedBuffers.push(event.data);
         receivedSize += event.data.byteLength;
-        const progress = (receivedSize / fileMetadata.size) * 100;
-        console.log(`   Received ${event.data.byteLength} bytes (${progress.toFixed(1)}%)`);
-        
-        // File completely received
-        if (receivedSize >= fileMetadata.size) {
-          const blob = new Blob(receivedBuffers, { type: fileMetadata.mimeType });
-          console.log(`File received completely: ${fileMetadata.name}`);
-          if (this.onFileReceived) {
-            this.onFileReceived(fileMetadata, blob);
-          }
-          receivedBuffers = [];
-          receivedSize = 0;
-          fileMetadata = null;
-        }
+
+        if (receivedSize >= fileMetadata.size) finishFile();
       }
     };
   }
@@ -325,73 +319,73 @@ class WebRTCService {
     if (this.ws) this.ws.close();
   }
 
-  sendFile(peerId, file, onProgress){
-    return new Promise((resolve, reject)=>{
-        const channel = this.dataChannels.get(peerId);
-        
-        if (!channel) {
-          console.error(`No data channel found for ${peerId}`);
-          reject(new Error(`No data channel found. Connection may not be established yet.`));
-          return;
-        }
-        
-        if (channel.readyState !== 'open') {
-          console.error(`Data channel not open. State: ${channel.readyState}`);
-          reject(new Error(`Data channel is ${channel.readyState}. Connection not ready.`));
-          return;
-        };
-
-        console.log(`Sending file: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
-
-        const metadata = {
-            type: 'file-start',
-            name: file.name,
-            size: file.size,
-            mimeType: file.type
-        };
-        
-        // Send metadata first
-        channel.send(JSON.stringify(metadata));
-        console.log('Sent file metadata:', metadata);
-        
-        const CHUNK_SIZE = 1024 *16;
-        const reader = new FileReader();
-        let offset = 0;
-
-        reader.onload = (e)=>{
-            try {
-                channel.send(e.target.result);
-                offset +=e.target.result.byteLength;
-                const progress = (offset/file.size)*100;
-                console.log(`Sending chunk: offset=${offset}, progress=${progress.toFixed(1)}%`);
-
-                if(onProgress) onProgress(progress);
-                
-                if (offset < file.size) {
-                  console.log(`Reading next chunk from offset ${offset}`);
-                  readSlice(offset);
-                } else {
-                  console.log('File sent successfully!');
-                  resolve();
-                }
-                
-            } catch (error) {
-                console.error('Error sending chunk:', error);
-                reject(error);
-            }
-        }
-        reader.onerror = (error)=>{
-            console.log("Error in sending the file");
-            reject(error);
-        }
-        const readSlice = (o) => {
-            const slice = file.slice(o, o + CHUNK_SIZE);
-            reader.readAsArrayBuffer(slice);
-        };
-        
-        // Start reading the first chunk
-        readSlice(0);
+  // Resolves when the channel's send queue drops to bufferedAmountLowThreshold.
+  // Rejects if the channel closes first, so a paused transfer can't hang forever.
+  waitForDrain(channel) {
+    return new Promise((resolve, reject) => {
+      const onLow = () => { cleanup(); resolve(); };
+      const onClose = () => { cleanup(); reject(new Error('Connection closed during transfer')); };
+      const cleanup = () => {
+        channel.removeEventListener('bufferedamountlow', onLow);
+        channel.removeEventListener('close', onClose);
+      };
+      // addEventListener, not onclose=, so setupDataChannel's handler is kept
+      channel.addEventListener('bufferedamountlow', onLow);
+      channel.addEventListener('close', onClose);
     });
+  }
+
+  async sendFile(peerId, file, onProgress) {
+    const channel = this.dataChannels.get(peerId);
+    if (!channel) {
+      throw new Error('No data channel found. Connection may not be established yet.');
+    }
+    if (channel.readyState !== 'open') {
+      throw new Error(`Data channel is ${channel.readyState}. Connection not ready.`);
+    }
+
+    const CHUNK_SIZE = 16 * 1024;     // safe in every browser
+    const HIGH_WATER = 1024 * 1024;   // pause when more than 1 MB is queued
+    const LOW_WATER = 256 * 1024;     // resume when the queue drops to 256 KB
+    channel.bufferedAmountLowThreshold = LOW_WATER;
+
+    console.log(`Sending file: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
+    channel.send(JSON.stringify({
+      type: 'file-start',
+      name: file.name,
+      size: file.size,
+      mimeType: file.type
+    }));
+
+    let offset = 0;
+    let lastPct = -1;
+    while (offset < file.size) {
+      if (channel.readyState !== 'open') throw new Error('Connection closed during transfer');
+
+      // Pacing: let the queue drain before adding more
+      if (channel.bufferedAmount > HIGH_WATER) {
+        await this.waitForDrain(channel);
+      }
+
+      const chunk = await file.slice(offset, offset + CHUNK_SIZE).arrayBuffer();
+      channel.send(chunk);
+      offset += chunk.byteLength;
+
+      // Report only when the whole-number percentage changes
+      const pct = Math.floor((offset / file.size) * 100);
+      if (onProgress && pct !== lastPct) {
+        lastPct = pct;
+        onProgress(pct);
+      }
+    }
+
+    // Wait until the last queued bytes have actually left before reporting success
+    while (channel.bufferedAmount > 0) {
+      if (channel.readyState !== 'open') throw new Error('Connection closed during transfer');
+      await new Promise(r => setTimeout(r, 50));
+    }
+    if (onProgress) onProgress(100);
+    console.log('File sent successfully');
   }
 }
 
