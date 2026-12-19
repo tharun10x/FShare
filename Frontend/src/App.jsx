@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import DeviceList from "./Components/DeviceList";
 import FileSender from "./Components/FileSender";
 import WebRTCService from "./services/WebRTCService";
+
+function formatSize(bytes) {
+  return `${(bytes / 1024 / 1024).toFixed(2)}\u00a0MB`;
+}
 
 export default function App() {
   const [selectedDevice, setSelectedDevice] = useState(null);
@@ -12,7 +15,9 @@ export default function App() {
   const [myDeviceName, setMyDeviceName] = useState(null);
   const [myId, setMyId] = useState(null);
   const [connectionRequest, setConnectionRequest] = useState(null);
-  
+  const [receivedFiles, setReceivedFiles] = useState([]);
+  const [mode, setMode] = useState(() => document.documentElement.dataset.mode || 'dark');
+
 useEffect(()=>{
   WebRTCService.connect()
   .then(id=>{
@@ -41,7 +46,7 @@ useEffect(()=>{
   WebRTCService.onPeerConnected = (peerId)=>{
     console.log('✅ Peer connected:', peerId);
       setConnectedPeers(prev => new Set([...prev, peerId]));
-      setConnectionStatus('Peer Connected!');    
+      setConnectionStatus('Peer Connected!');
   };
 
   WebRTCService.onPeerDisconnected = (peerId)=>{
@@ -57,7 +62,14 @@ useEffect(()=>{
     console.error('⚠️ Error:', errorMsg);
     setConnectionStatus(`Error: ${errorMsg}`);
   };
-  
+
+  WebRTCService.onFileReceived = (metadata, blob) => {
+    setReceivedFiles(prev => [
+      { id: `${Date.now()}-${metadata.name}`, name: metadata.name, size: metadata.size, url: URL.createObjectURL(blob) },
+      ...prev,
+    ]);
+  };
+
   window.WebRTCService = WebRTCService;
   return ()=>{
     WebRTCService.disconnect();
@@ -83,80 +95,114 @@ useEffect(()=>{
     console.log('❌ Rejecting connection');
     setConnectionRequest(null);
   };
-  
+
+  const toggleMode = () => {
+    const next = mode === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.mode = next;
+    try { localStorage.setItem('fshare-mode', next); } catch { /* storage blocked: the mode lasts this visit */ }
+    setMode(next);
+  };
+
   return (
     <>
-    <div className="head">
-      <h1 className="my-4 text-4xl font-bold text-center text-gray-800"><span className="text-blue-600">F</span>Share</h1>
-    </div>
-    <div className="flex items-center justify-center h-[100vh] w-full bg-gray-100">
-      <div className="bg-white shadow-xl rounded-2xl p-6 w-full h-[80vh] max-w-lg relative overflow-hidden">
+      <header className="bar">
+        <div className="container bar__inner">
+          <h1 className="visually-hidden">FShare</h1>
+          <p className="wordmark" aria-hidden="true"><span className="wordmark__f">F</span>Share</p>
+          <p className="whoami">
+            You are <code>{myDeviceName ?? 'N/A'}</code>
+          </p>
+          <button
+            type="button"
+            className="btn"
+            onClick={toggleMode}
+            aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {mode === 'dark' ? 'Light mode' : 'Dark mode'}
+          </button>
+        </div>
+      </header>
 
+      <main className="container">
         {connectionRequest && (
-            <div className="absolute inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 rounded-2xl">
-              <div className="max-w-sm p-6 bg-white rounded-lg shadow-xl">
-                <h2 className="mb-4 text-xl font-bold">Connection Request</h2>
-                <p className="mb-6">
-                  <strong>{connectionRequest.peerName}</strong> wants to connect and share files.
-                </p>
-                <div className="flex gap-3">
-                  <button 
-                    onClick={handleAcceptConnection}
-                    className="flex-1 px-4 py-2 text-white bg-green-500 rounded-lg hover:bg-green-600"
-                  >
-                    Accept
-                  </button>
-                  <button 
-                    onClick={handleRejectConnection}
-                    className="flex-1 px-4 py-2 text-white bg-red-500 rounded-lg hover:bg-red-600"
-                  >
-                    Reject
-                  </button>
-                </div>
-              </div>
+          <div className="request" role="alert">
+            <p>
+              <strong>{connectionRequest.peerName}</strong> wants to connect and share files.
+            </p>
+            <div className="request__actions">
+              <button type="button" className="btn btn--primary" onClick={handleAcceptConnection}>
+                Accept
+              </button>
+              <button type="button" className="btn" onClick={handleRejectConnection}>
+                Reject
+              </button>
             </div>
-          )}
+          </div>
+        )}
 
-        <AnimatePresence mode="wait">
-          {!selectedDevice && (
-            <motion.div
-              key="deviceList"
-              initial={{ x: -50, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: 50, opacity: 0 }}
-              transition={{ duration: 0.4 }}
-            >
-              <DeviceList 
-                devices={devices}
-                connectedPeers={connectedPeers}
-                connectionStatus={connectionStatus}
-                myDeviceName={myDeviceName}
-                onSelect={setSelectedDevice}
-                // ws={ws}
-                onConnect={handleConnect}
-              />
-            </motion.div>
-          )}
+        <div className="workspace">
+          <DeviceList
+            devices={devices}
+            connectedPeers={connectedPeers}
+            connectionStatus={connectionStatus}
+            myDeviceName={myDeviceName}
+            selectedId={selectedDevice?.id}
+            onSelect={setSelectedDevice}
+            onConnect={handleConnect}
+          />
 
-          {selectedDevice && (
-            <motion.div
-              key="fileSender"
-              initial={{ x: 50, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -50, opacity: 0 }}
-              transition={{ duration: 0.4 }}
-            >
+          <aside className="workspace__send">
+            {selectedDevice ? (
               <FileSender
                 device={selectedDevice}
                 myDeviceName={myDeviceName}
                 onBack={() => setSelectedDevice(null)}
               />
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-      </div>
-    </div>
+            ) : (
+              <section className="panel" aria-labelledby="send-head">
+                <h2 id="send-head">Send a file</h2>
+                <p className="panel__hint">
+                  Pick a device from the list to send to.
+                </p>
+              </section>
+            )}
+          </aside>
+          <section aria-labelledby="received-head">
+            <div className="region__head">
+              <h2 id="received-head">Received</h2>
+              {receivedFiles.length > 0 && (
+                <span className="region__meta">{receivedFiles.length} {receivedFiles.length === 1 ? 'file' : 'files'}</span>
+              )}
+            </div>
+            {receivedFiles.length === 0 ? (
+              <div className="empty">
+                <p>Files sent to this device appear here.</p>
+              </div>
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th scope="col">File</th>
+                    <th scope="col">Size</th>
+                    <th scope="col"><span className="visually-hidden">Save</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {receivedFiles.map((f) => (
+                    <tr key={f.id}>
+                      <td className="device__name">{f.name}</td>
+                      <td className="device__addr mono">{formatSize(f.size)}</td>
+                      <td>
+                        <a className="btn" href={f.url} download={f.name}>Save</a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        </div>
+      </main>
     </>
   );
 }
