@@ -54,6 +54,13 @@ code, .mono { font-family: var(--font-outlier); font-size: var(--text-sm); font-
 .btn--primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
 .btn--primary:hover { background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink)); }
 .btn--primary:active { background: color-mix(in oklab, var(--color-accent) 80%, var(--color-paper)); }
+/* Danger: destructive actions. Quiet red outline at rest, solid red on hover so the intent is clear before the click */
+.btn--danger { border-color: color-mix(in oklab, var(--color-bad) 55%, transparent); background: var(--color-bad-soft); color: var(--color-bad); }
+.btn--danger:hover { border-color: var(--color-bad); background: var(--color-bad); color: var(--color-paper); }
+.btn--danger:active { background: color-mix(in oklab, var(--color-bad) 82%, var(--color-ink)); border-color: transparent; color: var(--color-paper); }
+.btn--danger:focus-visible { outline-color: var(--color-bad); }
+.btn__icon { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-xs); }
 .btn--wide { width: 100%; min-height: 44px; font-size: var(--text-md); }
 .link { padding: 0; border: 0; background: none; color: var(--color-ink-2); font: inherit; font-size: var(--text-sm); text-decoration: underline; text-decoration-color: var(--color-rule-2); text-underline-offset: 0.2em; cursor: pointer; transition: text-decoration-color var(--dur-short) var(--ease-out); }
 .link:hover { text-decoration-color: var(--color-accent); }

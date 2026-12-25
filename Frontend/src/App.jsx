@@ -96,6 +96,12 @@ useEffect(()=>{
     setConnectionRequest(null);
   };
 
+  const handleRemoveFile = (id) => {
+    const file = receivedFiles.find(f => f.id === id);
+    if (file) URL.revokeObjectURL(file.url); // free the file's memory
+    setReceivedFiles(prev => prev.filter(f => f.id !== id));
+  };
+
   const toggleMode = () => {
     const next = mode === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.mode = next;
@@ -184,7 +190,7 @@ useEffect(()=>{
                   <tr>
                     <th scope="col">File</th>
                     <th scope="col">Size</th>
-                    <th scope="col"><span className="visually-hidden">Save</span></th>
+                    <th scope="col"><span className="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -193,7 +199,20 @@ useEffect(()=>{
                       <td className="device__name">{f.name}</td>
                       <td className="device__addr mono">{formatSize(f.size)}</td>
                       <td>
-                        <a className="btn" href={f.url} download={f.name}>Save</a>
+                        <div className="row-actions">
+                          <a className="btn" href={f.url} download={f.name}>Save</a>
+                          <button
+                            type="button"
+                            className="btn btn--danger"
+                            onClick={() => handleRemoveFile(f.id)}
+                            aria-label={`Remove ${f.name}`}
+                          >
+                            <svg className="btn__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                              <path d="M6 2h4M2.5 4h11M12 4l-.6 8.4a1.5 1.5 0 0 1-1.5 1.4H6.1a1.5 1.5 0 0 1-1.5-1.4L4 4M6.5 7v4M9.5 7v4" />
+                            </svg>
+                            Remove
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
